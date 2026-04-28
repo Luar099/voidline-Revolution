@@ -1,0 +1,2796 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VOIDLINE — RPG</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700;900&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050508;
+    --surface: #0a0a10;
+    --surface2: #0f0f18;
+    --surface3: #141420;
+    --accent: #00ff9d;
+    --accent2: #ff3c6e;
+    --accent3: #7b4dff;
+    --text: #e8e8f0;
+    --text2: #8888aa;
+    --text3: #444466;
+    --border: #1a1a2e;
+    --glow: rgba(0,255,157,0.15);
+    --glow2: rgba(255,60,110,0.15);
+    --font-mono: 'Share Tech Mono', monospace;
+    --font-main: 'Exo 2', sans-serif;
+    --font-alt: 'Courier Prime', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-main);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* SCANLINES */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ==================== TELA DE LOGIN (FORA DO CELULAR) ==================== */
+  #login-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    flex-direction: column;
+  }
+
+  .login-logo {
+    font-family: var(--font-mono);
+    font-size: 3rem;
+    color: var(--accent);
+    letter-spacing: 0.3em;
+    margin-bottom: 0.5rem;
+    animation: pulse-glow 2s infinite;
+  }
+
+  .login-tagline {
+    font-size: 0.75rem;
+    color: var(--text2);
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    margin-bottom: 3rem;
+  }
+
+  .login-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--accent3);
+    padding: 2.5rem;
+    width: 380px;
+    position: relative;
+  }
+
+  .login-box::before {
+    content: '';
+    position: absolute;
+    top: -1px; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  .login-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    color: var(--text2);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+    display: block;
+  }
+
+  .login-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 1.1rem;
+    padding: 0.75rem 1rem;
+    letter-spacing: 0.2em;
+    outline: none;
+    margin-bottom: 1.5rem;
+    transition: border-color 0.2s;
+  }
+
+  .login-input:focus { border-color: var(--accent3); }
+
+  .login-btn {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    letter-spacing: 0.3em;
+    padding: 0.9rem;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .login-btn:hover {
+    background: rgba(0,255,157,0.1);
+    box-shadow: 0 0 20px rgba(0,255,157,0.2);
+  }
+
+  .login-error {
+    color: var(--accent2);
+    font-size: 0.75rem;
+    font-family: var(--font-mono);
+    text-align: center;
+    margin-top: 1rem;
+    letter-spacing: 0.1em;
+    min-height: 1.2em;
+    animation: glitch 0.3s;
+  }
+
+  .register-link {
+    text-align: center;
+    margin-top: 1.5rem;
+    font-size: 0.75rem;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+  }
+
+  .register-link span {
+    color: var(--accent3);
+    cursor: pointer;
+    text-decoration: underline;
+  }
+
+  /* ==================== MASTER PANEL ==================== */
+  #master-panel {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    overflow-y: auto;
+    z-index: 900;
+  }
+
+  .master-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--accent2);
+    padding: 1.5rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .master-title {
+    font-family: var(--font-mono);
+    font-size: 1.2rem;
+    color: var(--accent2);
+    letter-spacing: 0.3em;
+  }
+
+  .master-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1.5rem;
+    padding: 2rem;
+  }
+
+  .master-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+  }
+
+  .master-card h3 {
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 1.2rem;
+    padding-bottom: 0.8rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .player-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.85rem;
+  }
+
+  .player-row:last-child { border-bottom: none; }
+
+  .player-name { color: var(--accent); font-family: var(--font-mono); }
+  .player-status { font-size: 0.7rem; color: var(--text2); }
+
+  .master-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-main);
+    font-size: 0.9rem;
+    padding: 0.6rem 0.8rem;
+    margin-bottom: 0.8rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .master-input:focus { border-color: var(--accent2); }
+
+  .master-select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-main);
+    font-size: 0.9rem;
+    padding: 0.6rem 0.8rem;
+    margin-bottom: 0.8rem;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .master-btn {
+    background: transparent;
+    border: 1px solid var(--accent2);
+    color: var(--accent2);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    padding: 0.6rem 1rem;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    margin-right: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .master-btn:hover { background: rgba(255,60,110,0.1); }
+
+  .master-btn.green {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .master-btn.green:hover { background: rgba(0,255,157,0.1); }
+
+  .event-log {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text2);
+    max-height: 200px;
+    overflow-y: auto;
+    line-height: 1.8;
+  }
+
+  .event-log .entry { 
+    padding: 0.3rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .event-log .entry.danger { color: var(--accent2); }
+  .event-log .entry.success { color: var(--accent); }
+  .event-log .entry.info { color: var(--accent3); }
+
+  /* ==================== PHONE WRAPPER ==================== */
+  #game-screen {
+    display: none;
+    min-height: 100vh;
+    background: var(--bg);
+    justify-content: center;
+    align-items: center;
+    padding: 2rem;
+    position: relative;
+  }
+
+  .game-bg {
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse at 20% 50%, rgba(123,77,255,0.05) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(0,255,157,0.03) 0%, transparent 50%),
+      radial-gradient(ellipse at 60% 80%, rgba(255,60,110,0.03) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .phone-container {
+    position: relative;
+    width: 375px;
+    flex-shrink: 0;
+  }
+
+  /* Phone bezel */
+  .phone-frame {
+    background: #080810;
+    border: 2px solid #1c1c2e;
+    border-radius: 40px;
+    padding: 12px;
+    position: relative;
+    box-shadow: 
+      0 0 0 1px #2a2a3e,
+      0 40px 80px rgba(0,0,0,0.8),
+      inset 0 0 20px rgba(0,0,0,0.5);
+  }
+
+  .phone-notch {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 120px;
+    height: 28px;
+    background: #080810;
+    border-radius: 0 0 20px 20px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .phone-camera {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #1a1a2e;
+    border: 1px solid #2a2a40;
+  }
+
+  .phone-speaker {
+    width: 40px;
+    height: 4px;
+    background: #1a1a2e;
+    border-radius: 4px;
+  }
+
+  .phone-screen {
+    background: var(--surface);
+    border-radius: 30px;
+    height: 720px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* STATUS BAR */
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 20px 6px;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    color: var(--text2);
+    background: rgba(0,0,0,0.3);
+    position: relative;
+    z-index: 5;
+  }
+
+  .status-icons { display: flex; gap: 6px; align-items: center; }
+  .signal-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+  .battery { 
+    width: 20px; height: 10px; border: 1px solid var(--text2); border-radius: 2px;
+    position: relative;
+    display: flex; align-items: center; padding: 1px 2px;
+  }
+  .battery::after {
+    content: ''; position: absolute; right: -4px; top: 3px;
+    width: 2px; height: 4px; background: var(--text2); border-radius: 0 1px 1px 0;
+  }
+  .battery-fill { height: 100%; width: 70%; background: var(--accent); border-radius: 1px; }
+
+  /* ==================== LOCKSCREEN ==================== */
+  #lockscreen {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, #05050c 0%, #0a0a18 60%, #080810 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 3rem 1.5rem 2rem;
+    z-index: 10;
+    transition: opacity 0.5s, transform 0.5s;
+  }
+
+  #lockscreen.hidden {
+    opacity: 0;
+    transform: translateY(-100%);
+    pointer-events: none;
+  }
+
+  .lock-time {
+    text-align: center;
+  }
+
+  .lock-hour {
+    font-family: var(--font-main);
+    font-weight: 100;
+    font-size: 5rem;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .lock-date {
+    font-size: 0.85rem;
+    color: var(--text2);
+    letter-spacing: 0.15em;
+    margin-top: 0.3rem;
+  }
+
+  .lock-notification {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 0.9rem 1rem;
+    width: 100%;
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    animation: fadeInUp 0.5s 0.3s both;
+  }
+
+  .notif-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--accent3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+  }
+
+  .notif-text .notif-app { font-size: 0.65rem; color: var(--text2); letter-spacing: 0.1em; text-transform: uppercase; }
+  .notif-text .notif-msg { font-size: 0.82rem; color: var(--text); margin-top: 0.1rem; }
+
+  .lock-pin-area {
+    width: 100%;
+    text-align: center;
+  }
+
+  .lock-hint { font-size: 0.72rem; color: var(--text2); letter-spacing: 0.1em; margin-bottom: 1rem; }
+
+  .pin-dots {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .pin-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    border: 1px solid var(--text2);
+    transition: all 0.2s;
+  }
+
+  .pin-dot.filled {
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  .pin-dot.error {
+    background: var(--accent2);
+    border-color: var(--accent2);
+    animation: shake 0.3s;
+  }
+
+  .numpad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    width: 100%;
+    max-width: 260px;
+    margin: 0 auto;
+  }
+
+  .num-btn {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 50%;
+    width: 64px;
+    height: 64px;
+    color: var(--text);
+    font-family: var(--font-main);
+    font-size: 1.4rem;
+    font-weight: 300;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    margin: auto;
+  }
+
+  .num-btn:active { background: rgba(255,255,255,0.12); transform: scale(0.95); }
+  .num-btn .num-letters { font-size: 0.4rem; letter-spacing: 0.2em; color: var(--text2); margin-top: 2px; }
+  .num-btn.del { font-size: 0.9rem; color: var(--text2); }
+  .num-btn.empty { opacity: 0; pointer-events: none; }
+
+  /* ==================== HOME SCREEN ==================== */
+  #homescreen {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, #06060f 0%, #0a0a1a 100%);
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+    overflow: hidden;
+  }
+
+  #homescreen.active { opacity: 1; pointer-events: all; }
+
+  .home-wallpaper {
+    position: absolute;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse at 30% 40%, rgba(123,77,255,0.12) 0%, transparent 50%),
+      radial-gradient(ellipse at 70% 70%, rgba(0,255,157,0.06) 0%, transparent 40%);
+    pointer-events: none;
+  }
+
+  .home-header {
+    padding: 2.5rem 1.5rem 1rem;
+    position: relative;
+    z-index: 2;
+  }
+
+  .home-greeting { font-size: 0.7rem; color: var(--text2); letter-spacing: 0.1em; text-transform: uppercase; }
+  .home-name { font-size: 1.3rem; font-weight: 700; color: var(--text); margin-top: 0.2rem; }
+
+  .home-stats {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.8rem;
+  }
+
+  .home-stat-pill {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 20px;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.65rem;
+    font-family: var(--font-mono);
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  .stat-dot { width: 5px; height: 5px; border-radius: 50%; }
+
+  /* APP GRID */
+  .app-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.2rem;
+    padding: 1rem 1rem;
+    align-content: start;
+    position: relative;
+    z-index: 2;
+    overflow-y: auto;
+  }
+
+  .app-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+
+  .app-item:active { transform: scale(0.9); }
+
+  .app-icon {
+    width: 58px;
+    height: 58px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .app-icon::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 50%);
+  }
+
+  .app-label {
+    font-size: 0.6rem;
+    color: var(--text2);
+    text-align: center;
+    letter-spacing: 0.05em;
+  }
+
+  .app-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: var(--accent2);
+    border-radius: 10px;
+    min-width: 16px;
+    height: 16px;
+    font-size: 0.55rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 3px;
+    color: white;
+    font-family: var(--font-mono);
+    z-index: 1;
+  }
+
+  /* DOCK */
+  .phone-dock {
+    background: rgba(255,255,255,0.04);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    justify-content: space-around;
+    padding: 0.8rem 1.5rem 0.8rem;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* ==================== APPS ==================== */
+  .app-screen {
+    position: absolute;
+    inset: 0;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    z-index: 20;
+    opacity: 0;
+    transform: translateY(100%);
+    pointer-events: none;
+    transition: opacity 0.3s, transform 0.3s;
+    overflow: hidden;
+  }
+
+  .app-screen.open {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: all;
+  }
+
+  .app-topbar {
+    display: flex;
+    align-items: center;
+    padding: 1rem 1.2rem 0.8rem;
+    gap: 0.8rem;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: inherit;
+  }
+
+  .back-btn {
+    background: rgba(255,255,255,0.05);
+    border: none;
+    color: var(--accent3);
+    font-size: 1rem;
+    cursor: pointer;
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .app-topbar-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex: 1;
+  }
+
+  /* ---- INSTAGRIM (Ficha) ---- */
+  #app-instagrim { background: linear-gradient(180deg, #08080f, #0a0a15); }
+
+  .instagrim-header {
+    background: linear-gradient(135deg, #0f0f20, #16162a);
+    padding: 1.5rem 1.2rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .profile-section {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+  }
+
+  .profile-avatar {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent3), var(--accent2));
+    border: 2px solid var(--accent3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    flex-shrink: 0;
+    cursor: pointer;
+    overflow: hidden;
+  }
+
+  .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+  .profile-info { flex: 1; }
+  .profile-username { font-weight: 700; font-size: 1rem; color: var(--text); }
+  .profile-handle { font-size: 0.75rem; color: var(--accent3); font-family: var(--font-mono); }
+  .profile-bio { font-size: 0.78rem; color: var(--text2); margin-top: 0.4rem; line-height: 1.4; }
+
+  .profile-stats {
+    display: flex;
+    gap: 1rem;
+    padding: 0.8rem 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1rem;
+  }
+
+  .pstat { text-align: center; flex: 1; }
+  .pstat-num { font-weight: 700; font-size: 1rem; color: var(--text); }
+  .pstat-label { font-size: 0.6rem; color: var(--text2); text-transform: uppercase; letter-spacing: 0.1em; }
+
+  .attr-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+    padding: 1rem 1.2rem;
+  }
+
+  .attr-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.8rem;
+  }
+
+  .attr-name { font-size: 0.6rem; color: var(--text2); text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 0.4rem; }
+  .attr-value { font-size: 1.2rem; font-weight: 700; font-family: var(--font-mono); }
+  .attr-bar { height: 3px; background: var(--surface3); border-radius: 2px; margin-top: 0.3rem; overflow: hidden; }
+  .attr-fill { height: 100%; border-radius: 2px; background: var(--accent); }
+
+  .secret-card {
+    margin: 0 1.2rem 1rem;
+    background: rgba(255,60,110,0.05);
+    border: 1px solid rgba(255,60,110,0.2);
+    border-radius: 10px;
+    padding: 1rem;
+  }
+
+  .secret-label { font-size: 0.6rem; color: var(--accent2); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.4rem; }
+  .secret-value { font-size: 0.82rem; color: var(--text); line-height: 1.4; }
+
+  .extra-attrs {
+    padding: 0.5rem 1.2rem 1rem;
+  }
+
+  .extra-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.8rem;
+  }
+
+  .extra-label { color: var(--text2); }
+  .extra-val { font-family: var(--font-mono); color: var(--accent); }
+  .extra-val.danger { color: var(--accent2); }
+  .extra-val.warn { color: #ffaa00; }
+
+  .igrim-scroll { overflow-y: auto; flex: 1; }
+
+  /* ---- WRAITHAPP (Mensagens) ---- */
+  #app-wraith { background: var(--surface); }
+
+  .chat-list { overflow-y: auto; flex: 1; }
+
+  .chat-item {
+    display: flex;
+    gap: 0.8rem;
+    padding: 0.9rem 1.2rem;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .chat-item:hover { background: var(--surface2); }
+  .chat-item.unread { background: rgba(0,255,157,0.03); }
+
+  .chat-avatar {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+  }
+
+  .chat-info { flex: 1; overflow: hidden; }
+  .chat-name { font-size: 0.85rem; font-weight: 600; }
+  .chat-preview { font-size: 0.72rem; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 0.1rem; }
+  .chat-meta { font-size: 0.65rem; color: var(--text3); margin-top: 0.2rem; font-family: var(--font-mono); }
+  .chat-badge { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; align-self: center; }
+
+  /* Chat interno */
+  #chat-view {
+    display: none;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  #chat-view.open { display: flex; }
+
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .msg {
+    max-width: 80%;
+    padding: 0.6rem 0.9rem;
+    border-radius: 16px;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    position: relative;
+  }
+
+  .msg.received {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    align-self: flex-start;
+    border-bottom-left-radius: 4px;
+  }
+
+  .msg.sent {
+    background: rgba(123,77,255,0.2);
+    border: 1px solid rgba(123,77,255,0.3);
+    align-self: flex-end;
+    border-bottom-right-radius: 4px;
+  }
+
+  .msg.paranormal {
+    background: rgba(255,60,110,0.1);
+    border: 1px solid rgba(255,60,110,0.3);
+    align-self: flex-start;
+    animation: pulse-danger 2s infinite;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+
+  .msg-time { font-size: 0.6rem; color: var(--text3); margin-top: 0.3rem; text-align: right; }
+
+  .chat-input-bar {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.8rem 1rem;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+
+  .chat-input-bar input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-main);
+    font-size: 0.85rem;
+    padding: 0.6rem 0.9rem;
+    border-radius: 20px;
+    outline: none;
+  }
+
+  .chat-send-btn {
+    background: var(--accent3);
+    border: none;
+    color: white;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 0.9rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.2s;
+  }
+
+  .chat-send-btn:active { transform: scale(0.9); }
+
+  /* ---- OBSCURANET (Dark Web) ---- */
+  #app-obscura { background: #050508; }
+  #app-obscura .app-topbar { background: #050508; }
+
+  .obscura-header-bar {
+    padding: 0.5rem 1.2rem 0.8rem;
+    border-bottom: 1px solid rgba(255,60,110,0.2);
+  }
+
+  .obscura-url {
+    background: rgba(255,60,110,0.05);
+    border: 1px solid rgba(255,60,110,0.15);
+    border-radius: 8px;
+    padding: 0.5rem 0.8rem;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--accent2);
+  }
+
+  .obscura-warning {
+    background: rgba(255,60,110,0.08);
+    border-left: 2px solid var(--accent2);
+    padding: 0.6rem 1rem;
+    font-size: 0.72rem;
+    color: var(--accent2);
+    font-family: var(--font-mono);
+    margin: 0.5rem 1.2rem;
+  }
+
+  .shop-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.7rem;
+    padding: 0.5rem 1.2rem 1.2rem;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .shop-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .shop-item:hover { border-color: var(--accent2); }
+  .shop-item::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: transparent;
+    transition: background 0.2s;
+  }
+  .shop-item:hover::before { background: var(--accent2); }
+
+  .item-rarity {
+    font-size: 0.55rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    display: inline-block;
+    margin-bottom: 0.5rem;
+  }
+
+  .rarity-comum { background: rgba(136,136,170,0.15); color: var(--text2); }
+  .rarity-raro { background: rgba(123,77,255,0.15); color: var(--accent3); }
+  .rarity-lendario { background: rgba(255,170,0,0.15); color: #ffaa00; }
+  .rarity-maldito { background: rgba(255,60,110,0.15); color: var(--accent2); }
+
+  .item-name { font-size: 0.82rem; font-weight: 600; margin-bottom: 0.3rem; }
+  .item-desc { font-size: 0.68rem; color: var(--text2); line-height: 1.3; margin-bottom: 0.6rem; }
+  .item-price { font-family: var(--font-mono); font-size: 0.85rem; color: var(--accent); }
+  .item-consequence { font-size: 0.62rem; color: var(--accent2); margin-top: 0.2rem; }
+
+  /* ---- CRYPTABANK ---- */
+  #app-bank { background: linear-gradient(180deg, #050510, #080814); }
+  #app-bank .app-topbar { background: linear-gradient(180deg, #050510, transparent); }
+
+  .bank-hero {
+    background: linear-gradient(135deg, #0d0d1f, #141426);
+    margin: 0 1.2rem;
+    border: 1px solid rgba(0,255,157,0.15);
+    border-radius: 14px;
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .bank-hero::before {
+    content: '';
+    position: absolute;
+    top: -50%; right: -30%;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,255,157,0.06), transparent);
+  }
+
+  .bank-card-label { font-size: 0.6rem; color: var(--text2); letter-spacing: 0.2em; text-transform: uppercase; }
+  .bank-balance { font-size: 2.4rem; font-weight: 300; font-family: var(--font-mono); color: var(--accent); margin: 0.3rem 0; }
+  .bank-balance-brl { font-size: 0.75rem; color: var(--text2); }
+  .bank-card-number { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text2); margin-top: 1rem; letter-spacing: 0.2em; }
+
+  .bank-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    padding: 1rem 1.2rem;
+  }
+
+  .bank-action {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.8rem 0.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.68rem;
+    color: var(--text2);
+  }
+
+  .bank-action:hover { border-color: var(--accent); color: var(--accent); }
+  .bank-action-icon { font-size: 1.3rem; margin-bottom: 0.3rem; }
+
+  .tx-list { overflow-y: auto; flex: 1; padding: 0 1.2rem 1rem; }
+  .tx-section-title { font-size: 0.65rem; color: var(--text3); letter-spacing: 0.2em; text-transform: uppercase; padding: 0.8rem 0 0.4rem; }
+
+  .tx-row {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tx-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+
+  .tx-desc { flex: 1; }
+  .tx-name { font-size: 0.8rem; color: var(--text); }
+  .tx-date { font-size: 0.65rem; color: var(--text3); font-family: var(--font-mono); }
+  .tx-amount { font-family: var(--font-mono); font-size: 0.85rem; }
+  .tx-amount.plus { color: var(--accent); }
+  .tx-amount.minus { color: var(--accent2); }
+  .tx-amount.suspect { color: #ffaa00; animation: pulse-warn 2s infinite; }
+
+  /* ---- DARKMAPS ---- */
+  #app-maps { background: #06060e; }
+  #app-maps .app-topbar { background: #06060e; }
+
+  .map-container {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .map-bg {
+    position: absolute;
+    inset: 0;
+    background: 
+      repeating-linear-gradient(0deg, transparent, transparent 30px, rgba(123,77,255,0.03) 30px, rgba(123,77,255,0.03) 31px),
+      repeating-linear-gradient(90deg, transparent, transparent 30px, rgba(123,77,255,0.03) 30px, rgba(123,77,255,0.03) 31px);
+  }
+
+  .map-glow {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .map-pin {
+    position: absolute;
+    cursor: pointer;
+    text-align: center;
+    transform: translateX(-50%);
+    z-index: 5;
+  }
+
+  .pin-dot-map {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    margin: 0 auto 2px;
+    animation: ping 1.5s infinite;
+  }
+
+  .pin-label {
+    font-size: 0.55rem;
+    font-family: var(--font-mono);
+    white-space: nowrap;
+    padding: 2px 5px;
+    background: rgba(0,0,0,0.7);
+    border-radius: 4px;
+  }
+
+  .map-hud {
+    position: absolute;
+    top: 0.8rem;
+    left: 0.8rem;
+    right: 0.8rem;
+    z-index: 10;
+  }
+
+  .map-search {
+    background: rgba(10,10,20,0.9);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.6rem 0.9rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .map-legend {
+    position: absolute;
+    bottom: 1rem;
+    left: 0.8rem;
+    right: 0.8rem;
+    display: flex;
+    gap: 0.5rem;
+    z-index: 10;
+  }
+
+  .legend-pill {
+    background: rgba(10,10,20,0.85);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.6rem;
+    font-family: var(--font-mono);
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--text2);
+  }
+
+  .you-marker {
+    position: absolute;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px rgba(0,255,157,0.2), 0 0 20px var(--accent);
+    z-index: 6;
+  }
+
+  /* ==================== SIDE PANEL (right side info) ==================== */
+  .side-panel {
+    width: 260px;
+    margin-left: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    flex-shrink: 0;
+  }
+
+  .panel-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--accent3);
+    padding: 1rem 1.2rem;
+    position: relative;
+  }
+
+  .panel-title {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    color: var(--text3);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+  }
+
+  .panel-event {
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+
+  .panel-event:last-child { border-bottom: none; }
+  .event-tag { font-size: 0.6rem; font-family: var(--font-mono); letter-spacing: 0.1em; }
+  .tag-paranormal { color: var(--accent2); }
+  .tag-governo { color: var(--accent3); }
+  .tag-missao { color: var(--accent); }
+
+  .sanity-bar-container {
+    margin-top: 0.5rem;
+  }
+
+  .sanity-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .sanity-bar {
+    height: 4px;
+    background: var(--surface3);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 0.6rem;
+  }
+
+  .sanity-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.5s;
+  }
+
+  /* ==================== GLITCH EFFECT (sanidade baixa) ==================== */
+  @keyframes glitch {
+    0% { transform: translate(0); }
+    20% { transform: translate(-2px, 2px); filter: hue-rotate(90deg); }
+    40% { transform: translate(2px, -2px); }
+    60% { transform: translate(-1px, 1px); filter: hue-rotate(-90deg); }
+    80% { transform: translate(1px, -1px); }
+    100% { transform: translate(0); }
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { text-shadow: 0 0 10px rgba(0,255,157,0.3); }
+    50% { text-shadow: 0 0 25px rgba(0,255,157,0.6); }
+  }
+
+  @keyframes pulse-danger {
+    0%, 100% { box-shadow: 0 0 5px rgba(255,60,110,0.2); }
+    50% { box-shadow: 0 0 12px rgba(255,60,110,0.4); }
+  }
+
+  @keyframes pulse-warn {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes ping {
+    0% { box-shadow: 0 0 0 0 currentColor; }
+    70% { box-shadow: 0 0 0 8px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+
+  @keyframes scanline {
+    from { transform: translateY(-100%); }
+    to { transform: translateY(100vh); }
+  }
+
+  /* ==================== GLITCH OVERLAY ==================== */
+  #glitch-overlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9998;
+    display: none;
+  }
+
+  #glitch-overlay.active {
+    display: block;
+    animation: glitch-screen 0.5s;
+  }
+
+  @keyframes glitch-screen {
+    0% { background: transparent; }
+    10% { background: rgba(255,60,110,0.05); clip-path: inset(20% 0 60% 0); }
+    20% { background: rgba(0,255,157,0.05); clip-path: inset(60% 0 10% 0); }
+    30% { background: transparent; }
+    50% { background: rgba(123,77,255,0.05); clip-path: inset(40% 0 30% 0); }
+    100% { background: transparent; }
+  }
+
+  /* ==================== NOTIFICAÇÃO PARANORMAL ==================== */
+  #paranormal-notif {
+    position: fixed;
+    top: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(-100px);
+    background: rgba(255,60,110,0.1);
+    border: 1px solid rgba(255,60,110,0.4);
+    padding: 0.8rem 1.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--accent2);
+    z-index: 9997;
+    transition: transform 0.4s;
+    text-align: center;
+    max-width: 340px;
+    letter-spacing: 0.1em;
+    pointer-events: none;
+  }
+
+  #paranormal-notif.show {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* REGISTER SCREEN */
+  #register-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    align-items: center;
+    justify-content: center;
+    z-index: 1001;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 2rem;
+  }
+
+  #register-overlay.active { display: flex; }
+
+  .register-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--accent);
+    padding: 2rem;
+    width: 100%;
+    max-width: 400px;
+  }
+
+  .register-title {
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    color: var(--accent);
+    letter-spacing: 0.3em;
+    margin-bottom: 0.5rem;
+  }
+
+  .register-sub {
+    font-size: 0.72rem;
+    color: var(--text2);
+    margin-bottom: 1.5rem;
+  }
+
+  .reg-label { font-size: 0.7rem; color: var(--text2); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.3rem; display: block; }
+  .reg-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-main);
+    font-size: 0.9rem;
+    padding: 0.65rem 0.9rem;
+    margin-bottom: 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .reg-input:focus { border-color: var(--accent); }
+
+  .reg-select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-main);
+    font-size: 0.9rem;
+    padding: 0.65rem 0.9rem;
+    margin-bottom: 1rem;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .reg-btn {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    letter-spacing: 0.3em;
+    padding: 0.9rem;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    margin-top: 0.5rem;
+  }
+
+  .reg-btn:hover { background: rgba(0,255,157,0.1); }
+
+  .reg-back {
+    text-align: center;
+    margin-top: 1rem;
+    font-size: 0.75rem;
+    color: var(--text3);
+    cursor: pointer;
+    letter-spacing: 0.1em;
+  }
+
+  .reg-back:hover { color: var(--accent3); }
+
+  .occ-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .occ-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    padding: 0.6rem;
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-family: var(--font-main);
+    text-align: left;
+    transition: all 0.2s;
+    border-radius: 6px;
+  }
+
+  .occ-btn:hover, .occ-btn.selected {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,255,157,0.05);
+  }
+
+  .occ-icon { font-size: 1rem; display: block; margin-bottom: 0.2rem; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 3px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ==================== RESPONSIVE ==================== */
+  @media (max-width: 700px) {
+    .side-panel { display: none; }
+    #game-screen { padding: 1rem 0.5rem; }
+    .phone-container { width: 100%; max-width: 375px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- GLITCH OVERLAY -->
+<div id="glitch-overlay"></div>
+
+<!-- PARANORMAL NOTIFICATION -->
+<div id="paranormal-notif">⚠ SINAL PARANORMAL DETECTADO</div>
+
+<!-- ==================== LOGIN ==================== -->
+<div id="login-overlay">
+  <div class="login-logo">VOIDLINE</div>
+  <div class="login-tagline">Sistema de RPG Paranormal</div>
+  <div class="login-box">
+    <label class="login-label">Identificador de Usuário</label>
+    <input class="login-input" id="login-user" type="text" placeholder="usuario" autocomplete="off">
+    <label class="login-label">Código de Acesso</label>
+    <input class="login-input" id="login-pass" type="password" placeholder="••••••" autocomplete="off">
+    <button class="login-btn" onclick="doLogin()">▶ ACESSAR SISTEMA</button>
+    <div class="login-error" id="login-error"></div>
+    <div class="register-link">Novo no sistema? <span onclick="showRegister()">Criar Perfil</span></div>
+  </div>
+</div>
+
+<!-- ==================== REGISTRO ==================== -->
+<div id="register-overlay">
+  <div class="register-box">
+    <div class="register-title">CRIAR PERFIL</div>
+    <div class="register-sub">Defina a identidade do seu personagem</div>
+
+    <label class="reg-label">Nome do Personagem</label>
+    <input class="reg-input" id="reg-name" type="text" placeholder="Nome completo">
+
+    <label class="reg-label">Username (@)</label>
+    <input class="reg-input" id="reg-username" type="text" placeholder="@usuario">
+
+    <label class="reg-label">Senha (PIN do celular)</label>
+    <input class="reg-input" id="reg-pass" type="password" placeholder="Senha de acesso">
+
+    <label class="reg-label">Ocupação</label>
+    <div class="occ-grid">
+      <button class="occ-btn" onclick="selectOcc(this,'Motorista de App')"><span class="occ-icon">🚗</span>Motorista</button>
+      <button class="occ-btn" onclick="selectOcc(this,'Enfermeiro')"><span class="occ-icon">🩺</span>Enfermeiro</button>
+      <button class="occ-btn" onclick="selectOcc(this,'Programador')"><span class="occ-icon">💻</span>Programador</button>
+      <button class="occ-btn" onclick="selectOcc(this,'Jornalista')"><span class="occ-icon">📰</span>Jornalista</button>
+      <button class="occ-btn" onclick="selectOcc(this,'Professor')"><span class="occ-icon">📚</span>Professor</button>
+      <button class="occ-btn" onclick="selectOcc(this,'Detetive')"><span class="occ-icon">🔍</span>Detetive</button>
+    </div>
+
+    <label class="reg-label">Segredo do Personagem</label>
+    <input class="reg-input" id="reg-secret" type="text" placeholder="O que esconde?">
+
+    <label class="reg-label">Bio</label>
+    <input class="reg-input" id="reg-bio" type="text" placeholder="Breve descrição">
+
+    <button class="reg-btn" onclick="doRegister()">▶ CRIAR PERSONAGEM</button>
+    <div class="reg-back" onclick="backToLogin()">← Voltar ao Login</div>
+  </div>
+</div>
+
+<!-- ==================== MASTER PANEL ==================== -->
+<div id="master-panel">
+  <div class="master-header">
+    <div class="master-title">⚡ PAINEL DO MESTRE</div>
+    <div style="display:flex;gap:0.8rem;align-items:center;">
+      <span style="font-size:0.7rem;color:var(--text2);font-family:var(--font-mono);">MESTRE_VOIDLINE</span>
+      <button class="master-btn" onclick="logout()">SAIR</button>
+    </div>
+  </div>
+  <div class="master-grid">
+
+    <!-- Jogadores Online -->
+    <div class="master-card">
+      <h3>👥 Jogadores</h3>
+      <div id="master-player-list">
+        <div class="player-row">
+          <span class="player-name">AGUARDANDO...</span>
+          <span class="player-status">Nenhum jogador</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Enviar Mensagem -->
+    <div class="master-card">
+      <h3>💬 Enviar Mensagem</h3>
+      <select class="master-select" id="msg-target">
+        <option value="all">Todos os jogadores</option>
+        <option value="unknown">Número Desconhecido</option>
+        <option value="governo">Agente Gov.</option>
+        <option value="entidade">Entidade</option>
+      </select>
+      <input class="master-input" id="msg-text" placeholder="Mensagem...">
+      <button class="master-btn green" onclick="sendMasterMessage()">▶ ENVIAR</button>
+    </div>
+
+    <!-- Eventos Paranormais -->
+    <div class="master-card">
+      <h3>👁 Ativar Evento Paranormal</h3>
+      <button class="master-btn" onclick="triggerEvent('glitch')">💀 Glitch na Tela</button>
+      <button class="master-btn" onclick="triggerEvent('notif')">📡 Sinal Paranormal</button>
+      <button class="master-btn" onclick="triggerEvent('darkness')">🌑 Apagar Tela</button>
+      <button class="master-btn" onclick="triggerEvent('msg_entity')">👻 Msg da Entidade</button>
+      <button class="master-btn" onclick="triggerEvent('sanidade')">🧠 -10 Sanidade</button>
+      <button class="master-btn" onclick="triggerEvent('vigilancia')">🕵 +10 Vigilância</button>
+    </div>
+
+    <!-- Controle Econômico -->
+    <div class="master-card">
+      <h3>🏦 Controle Econômico</h3>
+      <select class="master-select" id="econ-target">
+        <option value="all">Todos</option>
+      </select>
+      <input class="master-input" id="econ-amount" type="number" placeholder="Valor (ex: 500)">
+      <input class="master-input" id="econ-desc" placeholder="Descrição (ex: Recompensa missão)">
+      <button class="master-btn green" onclick="masterAddMoney()">+ DEPOSITAR</button>
+      <button class="master-btn" onclick="masterRemoveMoney()">- RETIRAR</button>
+    </div>
+
+    <!-- Loja - Adicionar Item -->
+    <div class="master-card">
+      <h3>🛒 Adicionar Item na Loja</h3>
+      <input class="master-input" id="item-name" placeholder="Nome do item">
+      <input class="master-input" id="item-desc" placeholder="Descrição">
+      <input class="master-input" id="item-effect" placeholder="Efeito">
+      <input class="master-input" id="item-price" type="number" placeholder="Preço (C₀)">
+      <select class="master-select" id="item-rarity">
+        <option value="comum">Comum</option>
+        <option value="raro">Raro</option>
+        <option value="lendario">Lendário</option>
+        <option value="maldito">Maldito</option>
+      </select>
+      <input class="master-input" id="item-consequence" placeholder="Consequência negativa">
+      <button class="master-btn green" onclick="addShopItem()">▶ ADICIONAR ITEM</button>
+    </div>
+
+    <!-- Log de Eventos -->
+    <div class="master-card">
+      <h3>📋 Log de Eventos</h3>
+      <div class="event-log" id="event-log">
+        <div class="entry info">[ SISTEMA INICIADO ]</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ==================== GAME SCREEN ==================== -->
+<div id="game-screen" style="display:flex;">
+  <div class="game-bg"></div>
+
+  <div class="phone-container">
+    <div class="phone-frame">
+      <div class="phone-notch">
+        <div class="phone-camera"></div>
+        <div class="phone-speaker"></div>
+        <div class="phone-camera"></div>
+      </div>
+      <div class="phone-screen">
+
+        <!-- STATUS BAR (shown in all screens except lockscreen) -->
+        <div class="status-bar" id="status-bar" style="display:none;">
+          <span id="status-time">22:14</span>
+          <div class="status-icons">
+            <div class="signal-dot"></div>
+            <div class="signal-dot"></div>
+            <div class="signal-dot" style="opacity:0.4"></div>
+            <div class="battery"><div class="battery-fill"></div></div>
+          </div>
+        </div>
+
+        <!-- ===== LOCKSCREEN ===== -->
+        <div id="lockscreen">
+          <div class="lock-time">
+            <div class="lock-hour" id="lock-hour">22:14</div>
+            <div class="lock-date" id="lock-date">Segunda, 27 de Abril</div>
+          </div>
+
+          <div class="lock-notification">
+            <div class="notif-icon">👁</div>
+            <div class="notif-text">
+              <div class="notif-app">WraithApp</div>
+              <div class="notif-msg" id="lock-notif">Mensagem de número desconhecido...</div>
+            </div>
+          </div>
+
+          <div class="lock-pin-area">
+            <div class="lock-hint">Digite o PIN para desbloquear</div>
+            <div class="pin-dots">
+              <div class="pin-dot" id="pd0"></div>
+              <div class="pin-dot" id="pd1"></div>
+              <div class="pin-dot" id="pd2"></div>
+              <div class="pin-dot" id="pd3"></div>
+            </div>
+            <div class="numpad">
+              <button class="num-btn" onclick="pinPress('1')">1<span class="num-letters"></span></button>
+              <button class="num-btn" onclick="pinPress('2')">2<span class="num-letters">ABC</span></button>
+              <button class="num-btn" onclick="pinPress('3')">3<span class="num-letters">DEF</span></button>
+              <button class="num-btn" onclick="pinPress('4')">4<span class="num-letters">GHI</span></button>
+              <button class="num-btn" onclick="pinPress('5')">5<span class="num-letters">JKL</span></button>
+              <button class="num-btn" onclick="pinPress('6')">6<span class="num-letters">MNO</span></button>
+              <button class="num-btn" onclick="pinPress('7')">7<span class="num-letters">PQRS</span></button>
+              <button class="num-btn" onclick="pinPress('8')">8<span class="num-letters">TUV</span></button>
+              <button class="num-btn" onclick="pinPress('9')">9<span class="num-letters">WXYZ</span></button>
+              <button class="num-btn empty"></button>
+              <button class="num-btn" onclick="pinPress('0')">0</button>
+              <button class="num-btn del" onclick="pinDel()">⌫</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== HOMESCREEN ===== -->
+        <div id="homescreen">
+          <div class="home-wallpaper"></div>
+          <div class="home-header">
+            <div class="home-greeting">Bem-vindo de volta,</div>
+            <div class="home-name" id="home-name">—</div>
+            <div class="home-stats">
+              <div class="home-stat-pill">
+                <div class="stat-dot" style="background:var(--accent)"></div>
+                <span id="hs-sanidade">SAN 85</span>
+              </div>
+              <div class="home-stat-pill">
+                <div class="stat-dot" style="background:var(--accent3)"></div>
+                <span id="hs-saldo">C₀ 1.200</span>
+              </div>
+              <div class="home-stat-pill">
+                <div class="stat-dot" style="background:var(--accent2)"></div>
+                <span id="hs-vigilancia">VIG 12</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="app-grid">
+            <div class="app-item" onclick="openApp('instagrim')">
+              <div class="app-icon" style="background:linear-gradient(135deg,#1a0533,#340060)">👤</div>
+              <span class="app-label">InstaGrim</span>
+            </div>
+            <div class="app-item" onclick="openApp('wraith')">
+              <div class="app-icon" style="background:linear-gradient(135deg,#001a2e,#003050);position:relative">
+                💬
+                <div class="app-badge" id="msg-badge">3</div>
+              </div>
+              <span class="app-label">WraithApp</span>
+            </div>
+            <div class="app-item" onclick="openApp('obscura')">
+              <div class="app-icon" style="background:linear-gradient(135deg,#1a0010,#300020)">🕶</div>
+              <span class="app-label">ObscuraNet</span>
+            </div>
+            <div class="app-item" onclick="openApp('bank')">
+              <div class="app-icon" style="background:linear-gradient(135deg,#001a10,#003020)">🏦</div>
+              <span class="app-label">CryptaBank</span>
+            </div>
+            <div class="app-item" onclick="openApp('maps')">
+              <div class="app-icon" style="background:linear-gradient(135deg,#0d0020,#1a0040)">🗺</div>
+              <span class="app-label">DarkMaps</span>
+            </div>
+            <div class="app-item" onclick="showToast('📰 Em desenvolvimento...')">
+              <div class="app-icon" style="background:linear-gradient(135deg,#1a1000,#302000)">📰</div>
+              <span class="app-label">Notícias</span>
+            </div>
+            <div class="app-item" onclick="showToast('🔒 Acesso restrito...')">
+              <div class="app-icon" style="background:linear-gradient(135deg,#100010,#200030)">🔒</div>
+              <span class="app-label">GOV_ARQ</span>
+            </div>
+            <div class="app-item" onclick="showToast('⚙ Configurações')">
+              <div class="app-icon" style="background:linear-gradient(135deg,#0a0a0a,#151515)">⚙</div>
+              <span class="app-label">Sistema</span>
+            </div>
+          </div>
+
+          <div class="phone-dock">
+            <div class="app-item" onclick="openApp('wraith')">
+              <div class="app-icon" style="background:linear-gradient(135deg,#001a2e,#003050);width:52px;height:52px">💬</div>
+            </div>
+            <div class="app-item" onclick="openApp('bank')">
+              <div class="app-icon" style="background:linear-gradient(135deg,#001a10,#003020);width:52px;height:52px">🏦</div>
+            </div>
+            <div class="app-item" onclick="openApp('maps')">
+              <div class="app-icon" style="background:linear-gradient(135deg,#0d0020,#1a0040);width:52px;height:52px">🗺</div>
+            </div>
+            <div class="app-item" onclick="logout()" style="opacity:0.5">
+              <div class="app-icon" style="background:linear-gradient(135deg,#1a0000,#300000);width:52px;height:52px">⏻</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== INSTAGRIM APP ===== -->
+        <div class="app-screen" id="app-instagrim">
+          <div class="app-topbar">
+            <button class="back-btn" onclick="closeApp()">‹</button>
+            <div class="app-topbar-title" style="color:var(--accent3)">InstaGrim</div>
+            <span style="font-size:0.7rem;color:var(--text2);font-family:var(--font-mono)">FICHA</span>
+          </div>
+          <div class="igrim-scroll">
+            <div class="instagrim-header">
+              <div class="profile-section">
+                <div class="profile-avatar" id="ig-avatar">👤</div>
+                <div class="profile-info">
+                  <div class="profile-username" id="ig-name">—</div>
+                  <div class="profile-handle" id="ig-handle">@—</div>
+                  <div class="profile-bio" id="ig-bio">—</div>
+                </div>
+              </div>
+              <div class="profile-stats">
+                <div class="pstat"><div class="pstat-num" id="ig-occ">—</div><div class="pstat-label">Ocupação</div></div>
+                <div class="pstat"><div class="pstat-num" id="ig-exp">0</div><div class="pstat-label">Exp. Paranormal</div></div>
+                <div class="pstat"><div class="pstat-num" id="ig-missoes">0</div><div class="pstat-label">Missões</div></div>
+              </div>
+            </div>
+            <div class="attr-grid">
+              <div class="attr-card">
+                <div class="attr-name">CORPO</div>
+                <div class="attr-value" id="at-corpo" style="color:var(--accent2)">6</div>
+                <div class="attr-bar"><div class="attr-fill" id="bar-corpo" style="width:60%;background:var(--accent2)"></div></div>
+              </div>
+              <div class="attr-card">
+                <div class="attr-name">MENTE</div>
+                <div class="attr-value" id="at-mente" style="color:var(--accent3)">7</div>
+                <div class="attr-bar"><div class="attr-fill" id="bar-mente" style="width:70%;background:var(--accent3)"></div></div>
+              </div>
+              <div class="attr-card">
+                <div class="attr-name">ESPÍRITO</div>
+                <div class="attr-value" id="at-espirito" style="color:#ffaa00">5</div>
+                <div class="attr-bar"><div class="attr-fill" id="bar-espirito" style="width:50%;background:#ffaa00"></div></div>
+              </div>
+              <div class="attr-card">
+                <div class="attr-name">INFLUÊNCIA</div>
+                <div class="attr-value" id="at-influencia" style="color:var(--accent)">4</div>
+                <div class="attr-bar"><div class="attr-fill" id="bar-influencia" style="width:40%;background:var(--accent)"></div></div>
+              </div>
+            </div>
+            <div class="secret-card">
+              <div class="secret-label">⚠ SEGREDO</div>
+              <div class="secret-value" id="ig-secret">—</div>
+            </div>
+            <div class="extra-attrs">
+              <div class="extra-row">
+                <span class="extra-label">🧠 Sanidade</span>
+                <span class="extra-val" id="ex-sanidade">85 / 100</span>
+              </div>
+              <div class="extra-row">
+                <span class="extra-label">👁 Exposição Paranormal</span>
+                <span class="extra-val warn" id="ex-exposi">23%</span>
+              </div>
+              <div class="extra-row">
+                <span class="extra-label">🕵 Vigilância do Gov.</span>
+                <span class="extra-val danger" id="ex-vigil">12%</span>
+              </div>
+              <div class="extra-row">
+                <span class="extra-label">💰 Saldo</span>
+                <span class="extra-val" id="ex-saldo">C₀ 1.200</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== WRAITHAPP ===== -->
+        <div class="app-screen" id="app-wraith">
+          <div id="chat-list-view" style="display:flex;flex-direction:column;height:100%">
+            <div class="app-topbar" style="background:var(--surface)">
+              <button class="back-btn" onclick="closeApp()">‹</button>
+              <div class="app-topbar-title">WraithApp</div>
+              <span style="font-size:0.65rem;font-family:var(--font-mono);color:var(--text3)">E2E</span>
+            </div>
+            <div class="chat-list" id="chat-list">
+              <div class="chat-item unread" onclick="openChat('Desconhecido_666','👁','Número Desconhecido')">
+                <div class="chat-avatar" style="background:rgba(255,60,110,0.15)">👁</div>
+                <div class="chat-info">
+                  <div class="chat-name" style="color:var(--accent2)">Desconhecido_666</div>
+                  <div class="chat-preview">Você não deveria ter visto aquilo...</div>
+                  <div class="chat-meta">23:47</div>
+                </div>
+                <div class="chat-badge"></div>
+              </div>
+              <div class="chat-item" onclick="openChat('Agente_Melo','🕵','Agente Melo - DOPS')">
+                <div class="chat-avatar" style="background:rgba(123,77,255,0.15)">🕵</div>
+                <div class="chat-info">
+                  <div class="chat-name">Agente_Melo</div>
+                  <div class="chat-preview">Precisamos conversar. Não aqui.</div>
+                  <div class="chat-meta">19:30</div>
+                </div>
+              </div>
+              <div class="chat-item" onclick="openChat('DoutorNox','🧪','Doutor Nox')">
+                <div class="chat-avatar" style="background:rgba(0,255,157,0.1)">🧪</div>
+                <div class="chat-info">
+                  <div class="chat-name">DoutorNox</div>
+                  <div class="chat-preview">O ritual está marcado. Traga o item.</div>
+                  <div class="chat-meta">15:12</div>
+                </div>
+              </div>
+              <div class="chat-item" onclick="openChat('Entidade_Sem_Nome','💀','???')">
+                <div class="chat-avatar" style="background:rgba(0,0,0,0.5);font-size:0.7rem">???</div>
+                <div class="chat-info">
+                  <div class="chat-name" style="color:var(--text3)">̶E̶n̶t̶i̶d̶a̶d̶e̶</div>
+                  <div class="chat-preview" style="color:var(--text3)">ele está vindo</div>
+                  <div class="chat-meta">--:--</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chat view -->
+          <div id="chat-view">
+            <div class="app-topbar" style="background:var(--surface)">
+              <button class="back-btn" onclick="closeChatView()">‹</button>
+              <div class="app-topbar-title" id="chat-view-name">—</div>
+            </div>
+            <div class="chat-messages" id="chat-messages"></div>
+            <div class="chat-input-bar">
+              <input type="text" id="chat-input" placeholder="Mensagem..." onkeydown="if(event.key==='Enter')sendMessage()">
+              <button class="chat-send-btn" onclick="sendMessage()">▶</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== OBSCURANET ===== -->
+        <div class="app-screen" id="app-obscura">
+          <div class="app-topbar">
+            <button class="back-btn" onclick="closeApp()">‹</button>
+            <div class="app-topbar-title" style="color:var(--accent2)">ObscuraNet</div>
+            <span style="font-size:0.55rem;color:var(--accent2);font-family:var(--font-mono)">TOR</span>
+          </div>
+          <div class="obscura-header-bar">
+            <div class="obscura-url">obscura://blackmarket.onion/shop</div>
+          </div>
+          <div class="obscura-warning">⚠ ATIVIDADE ILEGAL — VIGILÂNCIA GOV. AUMENTA A CADA COMPRA</div>
+          <div class="shop-grid" id="shop-grid">
+            <!-- items loaded dynamically -->
+          </div>
+        </div>
+
+        <!-- ===== CRYPTABANK ===== -->
+        <div class="app-screen" id="app-bank">
+          <div class="app-topbar">
+            <button class="back-btn" onclick="closeApp()">‹</button>
+            <div class="app-topbar-title" style="color:var(--accent)">CryptaBank</div>
+          </div>
+          <div style="overflow-y:auto;flex:1;">
+            <div style="padding:0 0 1rem;">
+              <div class="bank-hero" style="margin-top:0.5rem">
+                <div class="bank-card-label">SALDO DISPONÍVEL</div>
+                <div class="bank-balance" id="bank-balance">C₀ 1.200</div>
+                <div class="bank-balance-brl" id="bank-balance-brl">≈ R$ 6.000,00</div>
+                <div class="bank-card-number" id="bank-card-num">VOID •••• •••• 0001</div>
+              </div>
+              <div class="bank-actions">
+                <div class="bank-action" onclick="showToast('PIX enviado!')">
+                  <div class="bank-action-icon">↗</div>PIX
+                </div>
+                <div class="bank-action" onclick="showToast('Recarga feita!')">
+                  <div class="bank-action-icon">↙</div>Receber
+                </div>
+                <div class="bank-action" onclick="showToast('Extrato completo')">
+                  <div class="bank-action-icon">📄</div>Extrato
+                </div>
+              </div>
+              <div class="tx-list" id="tx-list">
+                <div class="tx-section-title">TRANSAÇÕES</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== DARKMAPS ===== -->
+        <div class="app-screen" id="app-maps">
+          <div class="app-topbar">
+            <button class="back-btn" onclick="closeApp()">‹</button>
+            <div class="app-topbar-title" style="color:var(--accent3)">DarkMaps</div>
+            <span style="font-size:0.65rem;color:var(--text3);font-family:var(--font-mono)">v2.3.1</span>
+          </div>
+          <div class="map-container">
+            <div class="map-bg"></div>
+            <!-- glows -->
+            <div class="map-glow" style="width:150px;height:150px;top:30%;left:20%;background:radial-gradient(circle,rgba(255,60,110,0.08),transparent)"></div>
+            <div class="map-glow" style="width:100px;height:100px;top:60%;left:60%;background:radial-gradient(circle,rgba(123,77,255,0.1),transparent)"></div>
+            <div class="map-glow" style="width:80px;height:80px;top:15%;left:55%;background:radial-gradient(circle,rgba(0,255,157,0.08),transparent)"></div>
+
+            <!-- You marker -->
+            <div class="you-marker" style="top:50%;left:45%;"></div>
+
+            <!-- Pins -->
+            <div class="map-pin" style="top:28%;left:22%" onclick="showToast('⚠ Zona de Anomalia — Nível 3')">
+              <div class="pin-dot-map" style="background:var(--accent2);color:var(--accent2)"></div>
+              <div class="pin-label" style="color:var(--accent2)">ANOMALIA</div>
+            </div>
+            <div class="map-pin" style="top:60%;left:62%" onclick="showToast('🕵 Posto de Observação Gov.')">
+              <div class="pin-dot-map" style="background:var(--accent3);color:var(--accent3)"></div>
+              <div class="pin-label" style="color:var(--accent3)">GOV</div>
+            </div>
+            <div class="map-pin" style="top:18%;left:58%" onclick="showToast('💀 Área Restrita — Desaparecimentos')">
+              <div class="pin-dot-map" style="background:#ffaa00;color:#ffaa00"></div>
+              <div class="pin-label" style="color:#ffaa00">RESTRITO</div>
+            </div>
+            <div class="map-pin" style="top:72%;left:30%" onclick="showToast('🏥 Hospital Noturno — NPC: Dr. Vermin')">
+              <div class="pin-dot-map" style="background:var(--accent);color:var(--accent)"></div>
+              <div class="pin-label" style="color:var(--accent)">HOSPITAL</div>
+            </div>
+            <div class="map-pin" style="top:45%;left:75%" onclick="showToast('📦 Ponto de entrega da missão')">
+              <div class="pin-dot-map" style="background:var(--accent3);color:var(--accent3)"></div>
+              <div class="pin-label" style="color:var(--accent3)">MISSÃO</div>
+            </div>
+
+            <div class="map-hud">
+              <div class="map-search">🔍 &nbsp;Buscar localização...</div>
+            </div>
+
+            <div class="map-legend">
+              <div class="legend-pill"><span style="width:6px;height:6px;border-radius:50%;background:var(--accent2);display:inline-block"></span>Paranormal</div>
+              <div class="legend-pill"><span style="width:6px;height:6px;border-radius:50%;background:var(--accent3);display:inline-block"></span>Governo</div>
+              <div class="legend-pill"><span style="width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block"></span>Missão</div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /phone-screen -->
+    </div><!-- /phone-frame -->
+  </div><!-- /phone-container -->
+
+  <!-- SIDE PANEL -->
+  <div class="side-panel">
+    <div class="panel-card">
+      <div class="panel-title">📡 Eventos Ativos</div>
+      <div id="event-feed">
+        <div class="panel-event">
+          <span class="event-tag tag-paranormal">[PARANORMAL]</span>
+          <div style="margin-top:0.2rem;font-size:0.75rem;color:var(--text2)">Avistamentos na Zona Norte aumentaram 300% esta semana</div>
+        </div>
+        <div class="panel-event">
+          <span class="event-tag tag-governo">[GOVERNO]</span>
+          <div style="margin-top:0.2rem;font-size:0.75rem;color:var(--text2)">Novo decreto secreto: Operação VÉU NEGRO ativada</div>
+        </div>
+        <div class="panel-event">
+          <span class="event-tag tag-missao">[MISSÃO]</span>
+          <div style="margin-top:0.2rem;font-size:0.75rem;color:var(--text2)">Investigar o hospital abandonado antes do amanhecer</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-title">🧠 Status do Personagem</div>
+      <div class="sanity-bar-container">
+        <div class="sanity-row"><span style="font-size:0.72rem;color:var(--text2)">Sanidade</span><span class="extra-val" id="side-san" style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent)">85</span></div>
+        <div class="sanity-bar"><div class="sanity-fill" id="bar-san" style="width:85%;background:var(--accent)"></div></div>
+
+        <div class="sanity-row"><span style="font-size:0.72rem;color:var(--text2)">Vigilância Gov.</span><span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent2)" id="side-vig">12%</span></div>
+        <div class="sanity-bar"><div class="sanity-fill" id="bar-vig" style="width:12%;background:var(--accent2)"></div></div>
+
+        <div class="sanity-row"><span style="font-size:0.72rem;color:var(--text2)">Exp. Paranormal</span><span style="font-family:var(--font-mono);font-size:0.72rem;color:#ffaa00" id="side-exp">23%</span></div>
+        <div class="sanity-bar"><div class="sanity-fill" id="bar-exp" style="width:23%;background:#ffaa00"></div></div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-title">💼 Inventário</div>
+      <div id="inventory-list" style="font-size:0.75rem;color:var(--text2)">
+        <div style="padding:0.4rem 0;border-bottom:1px solid var(--border)">📱 Celular Modificado</div>
+        <div style="padding:0.4rem 0;border-bottom:1px solid var(--border)">🔦 Lanterna UV</div>
+        <div style="padding:0.4rem 0">📓 Diário de Campo</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /game-screen -->
+
+<!-- TOAST -->
+<div id="toast" style="
+  position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(60px);
+  background:var(--surface);border:1px solid var(--border);
+  padding:0.7rem 1.5rem;font-size:0.8rem;font-family:var(--font-mono);
+  color:var(--text);letter-spacing:0.05em;z-index:9996;
+  transition:transform 0.3s;pointer-events:none;
+"></div>
+
+<script>
+// ==================== STATE ====================
+let currentUser = null;
+let pinBuffer = '';
+let currentChatId = null;
+let currentChatName = '';
+
+// Default players database (localStorage simulation)
+const DEFAULT_PLAYERS = {
+  mestre: { name: 'Mestre', pass: 'MyrMaster@2026', role: 'mestre' }
+};
+
+function getPlayers() {
+  const stored = localStorage.getItem('voidline_players');
+  return stored ? JSON.parse(stored) : { ...DEFAULT_PLAYERS };
+}
+
+function savePlayers(players) {
+  localStorage.setItem('voidline_players', JSON.stringify(players));
+}
+
+function getPlayerData(username) {
+  const key = 'voidline_pdata_' + username;
+  const stored = localStorage.getItem(key);
+  if (stored) return JSON.parse(stored);
+  return {
+    name: 'Personagem',
+    username: username,
+    bio: 'Um estranho neste mundo.',
+    occupation: 'Desconhecido',
+    secret: '???',
+    sanidade: 85,
+    vigilancia: 12,
+    exposicao: 23,
+    saldo: 1200,
+    missoes: 0,
+    corpo: 6, mente: 7, espirito: 5, influencia: 4,
+    transactions: [],
+    inventory: ['📱 Celular Modificado', '🔦 Lanterna UV', '📓 Diário de Campo'],
+    messages: {
+      'Desconhecido_666': [
+        { from: 'them', text: 'Você não deveria ter visto aquilo...', time: '23:47', paranormal: true },
+        { from: 'them', text: '̸e̸l̸e̸ ̸s̸a̸b̸e̸ ̸q̸u̸e̸ ̸v̸o̸c̸ê̸ ̸e̸s̸t̸á̸ ̸a̸q̸u̸i̸', time: '23:48', paranormal: true }
+      ],
+      'Agente_Melo': [
+        { from: 'them', text: 'Precisamos conversar. Não aqui.', time: '19:30' },
+        { from: 'them', text: 'Vá ao ponto de encontro. Venha sozinho.', time: '19:31' }
+      ],
+      'DoutorNox': [
+        { from: 'them', text: 'O ritual está marcado. Traga o item.', time: '15:12' },
+        { from: 'them', text: 'E venha preparado. Será uma noite longa.', time: '15:13' }
+      ],
+      'Entidade_Sem_Nome': [
+        { from: 'them', text: 'ele está vindo', time: '--:--', paranormal: true }
+      ]
+    }
+  };
+}
+
+function savePlayerData(username, data) {
+  localStorage.setItem('voidline_pdata_' + username, JSON.stringify(data));
+}
+
+// Shop items
+function getShopItems() {
+  const stored = localStorage.getItem('voidline_shop');
+  if (stored) return JSON.parse(stored);
+  const defaults = [
+    { name: 'Cristal de Banimento', desc: 'Remove entidades de nível 1-3 do ambiente', effect: '+20 Espírito temporário', price: 450, rarity: 'raro', consequence: 'Atrai atenção de entidades maiores' },
+    { name: 'Dados Corrompidos', desc: 'Arquivos secretos do governo vazados', effect: 'Revela missão oculta', price: 800, rarity: 'lendario', consequence: '+25% Vigilância Gov.' },
+    { name: 'Kit Médico Negro', desc: 'Medicamentos não-regulamentados', effect: '+30 Sanidade', price: 200, rarity: 'comum', consequence: 'Dependência com uso repetido' },
+    { name: 'Maldição do Eco', desc: 'Transfere trauma para outro alvo', effect: 'Remove condição negativa', price: 1200, rarity: 'maldito', consequence: 'Karma aumenta +50' },
+    { name: 'Scrambler Gov.', desc: 'Dispositivo que bloqueia rastreamento', effect: '-30% Vigilância por 48h', price: 600, rarity: 'raro', consequence: 'Ilegal — prisão se pego' },
+    { name: 'Grimório das Sombras', desc: 'Rituais proibidos do século XVII', effect: 'Aprende 3 habilidades ocultas', price: 2000, rarity: 'lendario', consequence: '-20 Sanidade permanente' }
+  ];
+  localStorage.setItem('voidline_shop', JSON.stringify(defaults));
+  return defaults;
+}
+
+function saveShopItems(items) {
+  localStorage.setItem('voidline_shop', JSON.stringify(items));
+}
+
+// Master events broadcast
+function getMasterEvents() {
+  const stored = localStorage.getItem('voidline_master_events');
+  return stored ? JSON.parse(stored) : [];
+}
+
+function addMasterEvent(ev) {
+  const events = getMasterEvents();
+  events.push({ ...ev, id: Date.now() });
+  if (events.length > 50) events.shift();
+  localStorage.setItem('voidline_master_events', JSON.stringify(events));
+}
+
+// ==================== AUTH ====================
+function doLogin() {
+  const user = document.getElementById('login-user').value.trim().toLowerCase();
+  const pass = document.getElementById('login-pass').value;
+  const players = getPlayers();
+
+  if (!user || !pass) {
+    showLoginError('Preencha todos os campos.');
+    return;
+  }
+
+  if (!players[user]) {
+    showLoginError('Usuário não encontrado.');
+    return;
+  }
+
+  if (players[user].pass !== pass) {
+    showLoginError('Senha incorreta. Tente novamente.');
+    return;
+  }
+
+  currentUser = user;
+
+  if (players[user].role === 'mestre') {
+    showMasterPanel();
+  } else {
+    showGameScreen();
+  }
+}
+
+function showLoginError(msg) {
+  const el = document.getElementById('login-error');
+  el.textContent = msg;
+  el.style.animation = 'none';
+  setTimeout(() => el.style.animation = 'glitch 0.3s', 10);
+}
+
+function showRegister() {
+  document.getElementById('login-overlay').style.display = 'none';
+  document.getElementById('register-overlay').classList.add('active');
+}
+
+function backToLogin() {
+  document.getElementById('register-overlay').classList.remove('active');
+  document.getElementById('login-overlay').style.display = 'flex';
+}
+
+let selectedOccupation = '';
+
+function selectOcc(btn, occ) {
+  document.querySelectorAll('.occ-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedOccupation = occ;
+}
+
+function doRegister() {
+  const name = document.getElementById('reg-name').value.trim();
+  const usernameRaw = document.getElementById('reg-username').value.trim();
+  const pass = document.getElementById('reg-pass').value;
+  const secret = document.getElementById('reg-secret').value.trim();
+  const bio = document.getElementById('reg-bio').value.trim();
+
+  if (!name || !usernameRaw || !pass || !selectedOccupation) {
+    alert('Preencha todos os campos e selecione uma ocupação.');
+    return;
+  }
+
+  const username = usernameRaw.replace('@', '').toLowerCase();
+
+  const players = getPlayers();
+  if (players[username]) {
+    alert('Username já existe. Escolha outro.');
+    return;
+  }
+
+  players[username] = { name, pass, role: 'player' };
+  savePlayers(players);
+
+  const data = getPlayerData(username);
+  data.name = name;
+  data.username = username;
+  data.bio = bio || 'Um estranho neste mundo.';
+  data.occupation = selectedOccupation;
+  data.secret = secret || 'Nenhum segredo revelado.';
+  savePlayerData(username, data);
+
+  currentUser = username;
+  document.getElementById('register-overlay').classList.remove('active');
+  showGameScreen();
+}
+
+function logout() {
+  currentUser = null;
+  document.getElementById('master-panel').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'none';
+  document.getElementById('login-overlay').style.display = 'flex';
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+  document.getElementById('login-error').textContent = '';
+}
+
+// ==================== MASTER PANEL ====================
+function showMasterPanel() {
+  document.getElementById('login-overlay').style.display = 'none';
+  document.getElementById('master-panel').style.display = 'block';
+  refreshMasterPlayerList();
+}
+
+function refreshMasterPlayerList() {
+  const players = getPlayers();
+  const list = document.getElementById('master-player-list');
+  const econTarget = document.getElementById('econ-target');
+
+  list.innerHTML = '';
+  econTarget.innerHTML = '<option value="all">Todos</option>';
+
+  Object.entries(players).forEach(([username, data]) => {
+    if (data.role === 'mestre') return;
+    const pdata = getPlayerData(username);
+    list.innerHTML += `
+      <div class="player-row">
+        <div>
+          <div class="player-name">${data.name}</div>
+          <div class="player-status">@${username} · ${pdata.occupation}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:0.7rem;color:var(--accent);font-family:var(--font-mono)">C₀ ${pdata.saldo}</div>
+          <div style="font-size:0.65rem;color:var(--accent2)">SAN ${pdata.sanidade}</div>
+        </div>
+      </div>
+    `;
+    econTarget.innerHTML += `<option value="${username}">${data.name} (@${username})</option>`;
+  });
+
+  if (!list.innerHTML) {
+    list.innerHTML = '<div class="player-row"><span class="player-name">Nenhum jogador registrado</span></div>';
+  }
+}
+
+function masterLog(msg, type='info') {
+  const log = document.getElementById('event-log');
+  const now = new Date().toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'});
+  log.innerHTML = `<div class="entry ${type}">[${now}] ${msg}</div>` + log.innerHTML;
+}
+
+function sendMasterMessage() {
+  const target = document.getElementById('msg-target').value;
+  const text = document.getElementById('msg-text').value.trim();
+  if (!text) return;
+
+  addMasterEvent({ type: 'message', target, text, sender: target });
+  masterLog(`Mensagem enviada para ${target}: "${text}"`, 'success');
+  document.getElementById('msg-text').value = '';
+}
+
+function triggerEvent(type) {
+  addMasterEvent({ type: 'event', eventType: type });
+  masterLog(`Evento ativado: ${type}`, 'danger');
+}
+
+function masterAddMoney() {
+  const target = document.getElementById('econ-target').value;
+  const amount = parseInt(document.getElementById('econ-amount').value) || 0;
+  const desc = document.getElementById('econ-desc').value || 'Depósito do Mestre';
+  if (!amount) return;
+
+  if (target === 'all') {
+    const players = getPlayers();
+    Object.keys(players).forEach(u => {
+      if (players[u].role !== 'mestre') {
+        const pd = getPlayerData(u);
+        pd.saldo += amount;
+        pd.transactions.unshift({ desc, amount: '+' + amount, date: new Date().toLocaleDateString('pt-BR'), type: 'plus' });
+        savePlayerData(u, pd);
+      }
+    });
+    masterLog(`+C₀${amount} para todos`, 'success');
+  } else {
+    const pd = getPlayerData(target);
+    pd.saldo += amount;
+    pd.transactions.unshift({ desc, amount: '+' + amount, date: new Date().toLocaleDateString('pt-BR'), type: 'plus' });
+    savePlayerData(target, pd);
+    masterLog(`+C₀${amount} para @${target}`, 'success');
+  }
+  addMasterEvent({ type: 'money', target, amount, op: 'add', desc });
+  refreshMasterPlayerList();
+}
+
+function masterRemoveMoney() {
+  const target = document.getElementById('econ-target').value;
+  const amount = parseInt(document.getElementById('econ-amount').value) || 0;
+  const desc = document.getElementById('econ-desc').value || 'Débito do Mestre';
+  if (!amount) return;
+
+  if (target === 'all') {
+    const players = getPlayers();
+    Object.keys(players).forEach(u => {
+      if (players[u].role !== 'mestre') {
+        const pd = getPlayerData(u);
+        pd.saldo = Math.max(0, pd.saldo - amount);
+        pd.transactions.unshift({ desc, amount: '-' + amount, date: new Date().toLocaleDateString('pt-BR'), type: 'minus' });
+        savePlayerData(u, pd);
+      }
+    });
+    masterLog(`-C₀${amount} de todos`, 'danger');
+  } else {
+    const pd = getPlayerData(target);
+    pd.saldo = Math.max(0, pd.saldo - amount);
+    pd.transactions.unshift({ desc, amount: '-' + amount, date: new Date().toLocaleDateString('pt-BR'), type: 'minus' });
+    savePlayerData(target, pd);
+    masterLog(`-C₀${amount} de @${target}`, 'danger');
+  }
+  addMasterEvent({ type: 'money', target, amount, op: 'remove', desc });
+  refreshMasterPlayerList();
+}
+
+function addShopItem() {
+  const name = document.getElementById('item-name').value.trim();
+  const desc = document.getElementById('item-desc').value.trim();
+  const effect = document.getElementById('item-effect').value.trim();
+  const price = parseInt(document.getElementById('item-price').value) || 0;
+  const rarity = document.getElementById('item-rarity').value;
+  const consequence = document.getElementById('item-consequence').value.trim();
+
+  if (!name || !price) { masterLog('Preencha nome e preço.', 'danger'); return; }
+
+  const items = getShopItems();
+  items.push({ name, desc, effect, price, rarity, consequence });
+  saveShopItems(items);
+  masterLog(`Item adicionado: ${name}`, 'success');
+
+  document.getElementById('item-name').value = '';
+  document.getElementById('item-desc').value = '';
+  document.getElementById('item-effect').value = '';
+  document.getElementById('item-price').value = '';
+  document.getElementById('item-consequence').value = '';
+}
+
+// ==================== GAME SCREEN ====================
+function showGameScreen() {
+  document.getElementById('login-overlay').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'flex';
+  updateStatusBar();
+  loadPlayerUI();
+  startEventPoller();
+}
+
+function loadPlayerUI() {
+  const pdata = getPlayerData(currentUser);
+
+  document.getElementById('home-name').textContent = pdata.name;
+  document.getElementById('hs-sanidade').textContent = 'SAN ' + pdata.sanidade;
+  document.getElementById('hs-saldo').textContent = 'C₀ ' + pdata.saldo;
+  document.getElementById('hs-vigilancia').textContent = 'VIG ' + pdata.vigilancia;
+
+  // InstaGrim
+  document.getElementById('ig-name').textContent = pdata.name;
+  document.getElementById('ig-handle').textContent = '@' + pdata.username;
+  document.getElementById('ig-bio').textContent = pdata.bio;
+  document.getElementById('ig-occ').textContent = pdata.occupation;
+  document.getElementById('ig-exp').textContent = pdata.exposicao + '%';
+  document.getElementById('ig-missoes').textContent = pdata.missoes;
+  document.getElementById('ig-secret').textContent = pdata.secret;
+
+  document.getElementById('at-corpo').textContent = pdata.corpo;
+  document.getElementById('bar-corpo').style.width = (pdata.corpo * 10) + '%';
+  document.getElementById('at-mente').textContent = pdata.mente;
+  document.getElementById('bar-mente').style.width = (pdata.mente * 10) + '%';
+  document.getElementById('at-espirito').textContent = pdata.espirito;
+  document.getElementById('bar-espirito').style.width = (pdata.espirito * 10) + '%';
+  document.getElementById('at-influencia').textContent = pdata.influencia;
+  document.getElementById('bar-influencia').style.width = (pdata.influencia * 10) + '%';
+
+  document.getElementById('ex-sanidade').textContent = pdata.sanidade + ' / 100';
+  document.getElementById('ex-exposi').textContent = pdata.exposicao + '%';
+  document.getElementById('ex-vigil').textContent = pdata.vigilancia + '%';
+  document.getElementById('ex-saldo').textContent = 'C₀ ' + pdata.saldo;
+
+  // side panel
+  document.getElementById('side-san').textContent = pdata.sanidade;
+  document.getElementById('bar-san').style.width = pdata.sanidade + '%';
+  document.getElementById('side-vig').textContent = pdata.vigilancia + '%';
+  document.getElementById('bar-vig').style.width = pdata.vigilancia + '%';
+  document.getElementById('side-exp').textContent = pdata.exposicao + '%';
+  document.getElementById('bar-exp').style.width = pdata.exposicao + '%';
+
+  // Bank
+  document.getElementById('bank-balance').textContent = 'C₀ ' + pdata.saldo;
+  document.getElementById('bank-balance-brl').textContent = '≈ R$ ' + (pdata.saldo * 5).toLocaleString('pt-BR', {minimumFractionDigits:2});
+  document.getElementById('bank-card-num').textContent = 'VOID •••• •••• ' + (pdata.username.length * 7 % 9000 + 1000);
+
+  // Transactions
+  const txList = document.getElementById('tx-list');
+  txList.innerHTML = '<div class="tx-section-title">TRANSAÇÕES</div>';
+  const defaultTx = [
+    { desc: 'Pagamento de Missão', amount: '+500', date: '25/04', type: 'plus', icon: '⚡' },
+    { desc: 'Compra ObscuraNet', amount: '-200', date: '24/04', type: 'minus', icon: '🕶' },
+    { desc: 'Transferência Suspeita', amount: '+1.200', date: '23/04', type: 'suspect', icon: '⚠' }
+  ];
+  const transactions = pdata.transactions.length ? pdata.transactions : defaultTx;
+  transactions.forEach(tx => {
+    const bgColor = tx.type === 'plus' ? 'rgba(0,255,157,0.1)' : tx.type === 'suspect' ? 'rgba(255,170,0,0.1)' : 'rgba(255,60,110,0.1)';
+    txList.innerHTML += `
+      <div class="tx-row">
+        <div class="tx-icon" style="background:${bgColor}">${tx.icon || (tx.type === 'plus' ? '↙' : '↗')}</div>
+        <div class="tx-desc">
+          <div class="tx-name">${tx.desc}</div>
+          <div class="tx-date">${tx.date}</div>
+        </div>
+        <div class="tx-amount ${tx.type}">${tx.type === 'minus' ? '-' : '+'}C₀${tx.amount.replace(/[+-]/g,'')}</div>
+      </div>
+    `;
+  });
+
+  // Inventory
+  const inv = document.getElementById('inventory-list');
+  inv.innerHTML = pdata.inventory.map(i => `<div style="padding:0.4rem 0;border-bottom:1px solid var(--border)">${i}</div>`).join('');
+}
+
+// ==================== LOCKSCREEN ====================
+function updateStatusBar() {
+  const now = new Date();
+  const h = now.getHours().toString().padStart(2,'0');
+  const m = now.getMinutes().toString().padStart(2,'0');
+  document.getElementById('lock-hour').textContent = h + ':' + m;
+  document.getElementById('status-time').textContent = h + ':' + m;
+  const days = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+  const months = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  document.getElementById('lock-date').textContent = `${days[now.getDay()]}, ${now.getDate()} de ${months[now.getMonth()]}`;
+}
+
+setInterval(() => {
+  updateStatusBar();
+}, 30000);
+
+function pinPress(digit) {
+  if (pinBuffer.length >= 4) return;
+  pinBuffer += digit;
+  for (let i = 0; i < 4; i++) {
+    const dot = document.getElementById('pd' + i);
+    dot.classList.toggle('filled', i < pinBuffer.length);
+    dot.classList.remove('error');
+  }
+  if (pinBuffer.length === 4) {
+    setTimeout(checkPin, 200);
+  }
+}
+
+function pinDel() {
+  if (!pinBuffer.length) return;
+  pinBuffer = pinBuffer.slice(0, -1);
+  for (let i = 0; i < 4; i++) {
+    document.getElementById('pd' + i).classList.toggle('filled', i < pinBuffer.length);
+  }
+}
+
+function checkPin() {
+  const players = getPlayers();
+  const playerPass = players[currentUser]?.pass || '';
+  if (pinBuffer === playerPass) {
+    unlockPhone();
+  } else {
+    for (let i = 0; i < 4; i++) document.getElementById('pd' + i).classList.add('error');
+    setTimeout(() => {
+      pinBuffer = '';
+      for (let i = 0; i < 4; i++) {
+        const d = document.getElementById('pd' + i);
+        d.classList.remove('filled', 'error');
+      }
+    }, 600);
+  }
+}
+
+function unlockPhone() {
+  document.getElementById('lockscreen').classList.add('hidden');
+  document.getElementById('homescreen').classList.add('active');
+  document.getElementById('status-bar').style.display = 'flex';
+  loadShopItems();
+}
+
+// Skip lock for now — lock after back
+function openApp(appId) {
+  const screen = document.getElementById('app-' + appId);
+  if (!screen) return;
+  screen.classList.add('open');
+  document.getElementById('homescreen').style.opacity = '0';
+  document.getElementById('status-bar').style.background = 'rgba(0,0,0,0.5)';
+
+  if (appId === 'wraith') {
+    document.getElementById('chat-list-view').style.display = 'flex';
+    document.getElementById('chat-view').classList.remove('open');
+  }
+
+  if (appId === 'instagrim') loadPlayerUI();
+}
+
+function closeApp() {
+  document.querySelectorAll('.app-screen').forEach(s => s.classList.remove('open'));
+  document.getElementById('homescreen').style.opacity = '1';
+  document.getElementById('status-bar').style.background = 'rgba(0,0,0,0.3)';
+  closeChatView();
+  loadPlayerUI();
+}
+
+// ==================== WRAITH CHAT ====================
+function openChat(chatId, icon, name) {
+  currentChatId = chatId;
+  currentChatName = name;
+  document.getElementById('chat-list-view').style.display = 'none';
+  const cv = document.getElementById('chat-view');
+  cv.classList.add('open');
+  document.getElementById('chat-view-name').textContent = name;
+
+  const pdata = getPlayerData(currentUser);
+  const msgs = pdata.messages[chatId] || [];
+  const container = document.getElementById('chat-messages');
+  container.innerHTML = '';
+
+  msgs.forEach(msg => {
+    const div = document.createElement('div');
+    div.className = 'msg ' + (msg.from === 'them' ? (msg.paranormal ? 'paranormal' : 'received') : 'sent');
+    div.innerHTML = `${msg.text}<div class="msg-time">${msg.time}</div>`;
+    container.appendChild(div);
+  });
+
+  container.scrollTop = container.scrollHeight;
+  document.getElementById('msg-badge').textContent = '';
+  document.getElementById('msg-badge').style.display = 'none';
+}
+
+function closeChatView() {
+  document.getElementById('chat-view').classList.remove('open');
+  document.getElementById('chat-list-view').style.display = 'flex';
+  currentChatId = null;
+}
+
+function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text || !currentChatId) return;
+
+  const pdata = getPlayerData(currentUser);
+  if (!pdata.messages[currentChatId]) pdata.messages[currentChatId] = [];
+
+  const now = new Date();
+  const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+  pdata.messages[currentChatId].push({ from: 'me', text, time });
+  savePlayerData(currentUser, pdata);
+  input.value = '';
+
+  const container = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'msg sent';
+  div.innerHTML = `${text}<div class="msg-time">${time}</div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+// ==================== SHOP ====================
+function loadShopItems() {
+  const items = getShopItems();
+  const grid = document.getElementById('shop-grid');
+  grid.innerHTML = '';
+
+  items.forEach((item, idx) => {
+    grid.innerHTML += `
+      <div class="shop-item" onclick="buyItem(${idx})">
+        <span class="item-rarity rarity-${item.rarity}">${item.rarity.toUpperCase()}</span>
+        <div class="item-name">${item.name}</div>
+        <div class="item-desc">${item.desc}</div>
+        <div style="font-size:0.68rem;color:var(--accent);margin-bottom:0.3rem">✦ ${item.effect}</div>
+        <div class="item-price">C₀ ${item.price}</div>
+        <div class="item-consequence">⚠ ${item.consequence}</div>
+      </div>
+    `;
+  });
+}
+
+function buyItem(idx) {
+  const items = getShopItems();
+  const item = items[idx];
+  const pdata = getPlayerData(currentUser);
+
+  if (pdata.saldo < item.price) {
+    showToast('❌ Saldo insuficiente');
+    return;
+  }
+
+  pdata.saldo -= item.price;
+  pdata.vigilancia = Math.min(100, pdata.vigilancia + 10);
+  pdata.inventory.push('🔮 ' + item.name);
+  pdata.transactions.unshift({
+    desc: 'ObscuraNet: ' + item.name,
+    amount: item.price.toString(),
+    date: new Date().toLocaleDateString('pt-BR'),
+    type: 'minus',
+    icon: '🕶'
+  });
+
+  savePlayerData(currentUser, pdata);
+  loadPlayerUI();
+  showToast('✓ ' + item.name + ' adquirido');
+  triggerGlitch();
+}
+
+// ==================== EVENTS ====================
+let lastEventId = 0;
+
+function startEventPoller() {
+  setInterval(() => {
+    if (!currentUser) return;
+    const events = getMasterEvents();
+    const newEvents = events.filter(e => e.id > lastEventId);
+    if (newEvents.length) {
+      lastEventId = Math.max(...events.map(e => e.id));
+      newEvents.forEach(processEvent);
+    }
+  }, 2000);
+}
+
+function processEvent(ev) {
+  if (ev.type === 'message') {
+    const targets = ev.target === 'all' ? ['all'] : [ev.target];
+    if (ev.target === 'all' || ev.target === currentUser) {
+      const pdata = getPlayerData(currentUser);
+      const chatKey = ev.sender;
+      if (!pdata.messages[chatKey]) pdata.messages[chatKey] = [];
+      const now = new Date();
+      const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+      const isParanormal = ev.sender === 'Entidade' || ev.sender === 'unknown';
+      pdata.messages[chatKey].push({ from: 'them', text: ev.text, time, paranormal: isParanormal });
+      savePlayerData(currentUser, pdata);
+
+      document.getElementById('msg-badge').textContent = '!';
+      document.getElementById('msg-badge').style.display = 'flex';
+      showParanormalNotif('Nova mensagem de ' + ev.sender);
+
+      if (currentChatId === chatKey) openChat(chatKey, '?', ev.sender);
+    }
+  }
+
+  if (ev.type === 'event') {
+    switch(ev.eventType) {
+      case 'glitch': triggerGlitch(); break;
+      case 'notif': showParanormalNotif('⚠ ANOMALIA DETECTADA NO SISTEMA'); break;
+      case 'darkness': triggerDarkness(); break;
+      case 'msg_entity': {
+        const pdata = getPlayerData(currentUser);
+        if (!pdata.messages['Entidade_Sem_Nome']) pdata.messages['Entidade_Sem_Nome'] = [];
+        const msgs = ['ele está aqui', 'f̷u̶g̸a̷', 'n̵ã̷o̶ ̷o̶l̸h̵e̵ ̴p̵a̷r̸a̷ ̵t̸r̴á̷s̷', '...', 'V̴O̴C̴Ê̴ ̴É̷ ̷O̴ ̷P̷R̶Ó̶X̷I̴M̴O̴'];
+        const time = new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+        pdata.messages['Entidade_Sem_Nome'].push({ from: 'them', text: msgs[Math.floor(Math.random()*msgs.length)], time, paranormal: true });
+        savePlayerData(currentUser, pdata);
+        triggerGlitch();
+        showParanormalNotif('👁 SINAL PARANORMAL DE ENTIDADE DESCONHECIDA');
+        break;
+      }
+      case 'sanidade': {
+        const pdata = getPlayerData(currentUser);
+        pdata.sanidade = Math.max(0, pdata.sanidade - 10);
+        savePlayerData(currentUser, pdata);
+        loadPlayerUI();
+        showParanormalNotif('🧠 Sanidade reduzida...');
+        break;
+      }
+      case 'vigilancia': {
+        const pdata = getPlayerData(currentUser);
+        pdata.vigilancia = Math.min(100, pdata.vigilancia + 10);
+        savePlayerData(currentUser, pdata);
+        loadPlayerUI();
+        showParanormalNotif('🕵 Vigilância do governo aumentou');
+        break;
+      }
+    }
+  }
+
+  if (ev.type === 'money') {
+    if (ev.target === 'all' || ev.target === currentUser) {
+      loadPlayerUI();
+      const sign = ev.op === 'add' ? '+' : '-';
+      showToast(`${sign}C₀${ev.amount} — ${ev.desc}`);
+    }
+  }
+}
+
+// ==================== VISUAL FX ====================
+function triggerGlitch() {
+  const overlay = document.getElementById('glitch-overlay');
+  overlay.classList.add('active');
+  setTimeout(() => overlay.classList.remove('active'), 500);
+}
+
+function showParanormalNotif(text) {
+  const notif = document.getElementById('paranormal-notif');
+  notif.textContent = text;
+  notif.classList.add('show');
+  setTimeout(() => notif.classList.remove('show'), 3500);
+}
+
+function triggerDarkness() {
+  const screen = document.querySelector('.phone-screen');
+  screen.style.transition = 'filter 0.3s';
+  screen.style.filter = 'brightness(0)';
+  setTimeout(() => {
+    screen.style.filter = 'brightness(1)';
+    showParanormalNotif('A escuridão passou...');
+  }, 2000);
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.style.transform = 'translateX(-50%) translateY(0)';
+  setTimeout(() => { toast.style.transform = 'translateX(-50%) translateY(60px)'; }, 2500);
+}
+
+// ==================== INIT ====================
+updateStatusBar();
+loadShopItems();
+
+// Auto-detect if already on lockscreen bypass (for demo)
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('login-overlay').style.display !== 'none') {
+    doLogin();
+  }
+});
+</script>
+</body>
+</html>
